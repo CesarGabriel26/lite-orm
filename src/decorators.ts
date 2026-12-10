@@ -130,6 +130,20 @@ export const oneToMany =
 export const oneToOne =
     one_to_one;
 
+export function getRegisteredTables(): TableStructure<any>[] {
+    return Array.from(tablesByName.values());
+}
+
+export function getTableStructureByName(
+    name: string
+): TableStructure<any> | undefined {
+    return tablesByName.get(name);
+}
+
+export function clearRegisteredTables(): void {
+    tablesByName.clear();
+}
+
 export function getTableStructure<
     T extends Record<string, any>
 >(entity: EntityConstructor<T>): TableStructure<T> {

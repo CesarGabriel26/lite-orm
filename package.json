@@ -16,6 +16,9 @@
     "dist",
     "README.md"
   ],
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",

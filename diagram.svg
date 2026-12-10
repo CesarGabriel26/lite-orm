@@ -1,0 +1,103 @@
+<svg class="dark " xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844.45 226" width="844.45" height="226" id="m8f0c20__root" data-diagram-type="ascii">
+  <style data-mercat-style="universal">.mercat text{font-family:'Google Sans',Roboto,Arial,sans-serif;fill:var(--m-text);dominant-baseline:central}.mercat .m-node .m-shape{fill:var(--m-node-fill);stroke:var(--m-node-stroke);stroke-width:1.5px}.mercat .m-edge .m-path{fill:none;stroke:var(--m-line);stroke-width:1.5px}.mercat .m-note .m-shape{fill:var(--m-note-fill);stroke:var(--m-note-stroke);stroke-width:1px}.mercat .m-note .m-label{fill:var(--m-note-text)}.mercat .t-label{font-size:13px;font-weight:500}</style>
+  <style data-mercat-style="theme-light">#m8f0c20__root{--m-bg:#ffffff;--m-text:#1f1f1f;--m-line:#545454;--m-node-fill:#f8f9fa;--m-node-stroke:#747775;--m-note-fill:#fef9e7;--m-note-stroke:#f39c12;--m-note-text:#1f1f1f}</style>
+  <style data-mercat-style="theme-dark">#m8f0c20__root.dark{--m-bg:#1f1f1f;--m-text:#e3e3e3;--m-line:#bfbfbf;--m-node-fill:#2d2e30;--m-node-stroke:#8e918f;--m-note-fill:#69550d;--m-note-stroke:#f39c12;--m-note-text:#e3e3e3}</style>
+  <style data-mercat-style="type">#m8f0c20__root .rect-pill{fill:var(--m-bg);stroke:var(--m-node-stroke);stroke-width:1.5px}#m8f0c20__root .label-text{fill:var(--m-text);font-size:13px;font-weight:500;white-space:pre}#m8f0c20__root .bus-line{fill:none;stroke:var(--m-line);stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}#m8f0c20__root .junction-dot{fill:var(--m-line);stroke:none}#m8f0c20__root .junction-pin{fill:var(--m-bg);stroke:var(--m-line);stroke-width:1.5px}#m8f0c20__root .annotation-text{fill:var(--m-text);font-size:12px;font-weight:500;white-space:pre}</style>
+  <style data-mercat-style="diagram">#m8f0c20__root text{font-family:Google Sans Mono, Roboto Mono, monospace}</style>
+  <g class="mercat mercat-ascii">
+    <g class="m-node shape inner" id="m8f0c20__node__n0" data-role="step">
+      <rect x="339.25" y="125" width="115" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="396.75" y="135" class="m-label t-label label-text" text-anchor="middle">Estado da UI</text>
+    </g>
+    <g class="m-node shape inner" id="m8f0c20__node__n1" data-role="step">
+      <rect x="492.25" y="125" width="225.5" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="605" y="135" class="m-label t-label label-text" text-anchor="middle">Snapshot / Banco Postgres</text>
+    </g>
+    <g class="m-edge" id="m8f0c20__edge__pt__a1__0" data-role="connector">
+      <line x1="18.5" y1="47" x2="35.5" y2="47" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m8f0c20__edge__pt__a3__0" data-role="connector">
+      <line x1="18.5" y1="69" x2="35.5" y2="69" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m8f0c20__edge__pt__a4__0" data-role="connector">
+      <line x1="52.5" y1="91" x2="69.5" y2="91" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m8f0c20__edge__pt__a6__0" data-role="connector">
+      <line x1="52.5" y1="113" x2="69.5" y2="113" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m8f0c20__edge__pt__a9__0" data-role="connector">
+      <line x1="52.5" y1="135" x2="69.5" y2="135" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m8f0c20__edge__pt__a12__0" data-role="connector">
+      <line x1="52.5" y1="157" x2="69.5" y2="157" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m8f0c20__edge__pt__a14__0" data-role="connector">
+      <line x1="52.5" y1="179" x2="69.5" y2="179" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m8f0c20__edge__pt__a16__0" data-role="connector">
+      <line x1="18.5" y1="201" x2="35.5" y2="201" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m8f0c20__edge__a0__pt__0" data-role="connector">
+      <line x1="18.5" y1="25" x2="18.5" y2="201" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m8f0c20__edge__pt__pt__0" data-role="connector">
+      <line x1="52.5" y1="91" x2="52.5" y2="179" class="m-path bus-line"/>
+    </g>
+    <circle cx="18.5" cy="25" r="3.5" class="m-shape junction-dot"/>
+    <circle cx="367" cy="113" r="3.5" class="m-shape junction-pin"/>
+    <g class="m-node m-note" id="m8f0c20__note__a0" data-role="annotation">
+      <text x="22.75" y="25" class="m-label t-label annotation-text" text-anchor="start">raymondfox/lite-orm-studio/</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a1" data-role="annotation">
+      <text x="48.25" y="47" class="m-label t-label annotation-text" text-anchor="start">bin/cli.ts</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a2" data-role="annotation">
+      <text x="252.25" y="47" class="m-label t-label annotation-text" text-anchor="start"># Ponto de entrada (npx lite-orm-studio)</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a3" data-role="annotation">
+      <text x="48.25" y="69" class="m-label t-label annotation-text" text-anchor="start">src/</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a4" data-role="annotation">
+      <text x="82.25" y="91" class="m-label t-label annotation-text" text-anchor="start">server/</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a5" data-role="annotation">
+      <text x="252.25" y="91" class="m-label t-label annotation-text" text-anchor="start"># Micro-servidor (Express ou Fastify) em localhost</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a6" data-role="annotation">
+      <text x="82.25" y="113" class="m-label t-label annotation-text" text-anchor="start">scanner/</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a7" data-role="annotation">
+      <text x="252.25" y="113" class="m-label t-label annotation-text" text-anchor="start"># Importa as</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a8" data-role="annotation">
+      <text x="371.25" y="113" class="m-label t-label annotation-text" text-anchor="start">.entity.ts (via tsx/jiti) e lê os decorators</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a9" data-role="annotation">
+      <text x="82.25" y="135" class="m-label t-label annotation-text" text-anchor="start">diff/</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a10" data-role="annotation">
+      <text x="252.25" y="135" class="m-label t-label annotation-text" text-anchor="start"># Compara</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a11" data-role="annotation">
+      <text x="464.75" y="135" class="m-label t-label annotation-text" text-anchor="start">vs</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a12" data-role="annotation">
+      <text x="82.25" y="157" class="m-label t-label annotation-text" text-anchor="start">generator/</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a13" data-role="annotation">
+      <text x="252.25" y="157" class="m-label t-label annotation-text" text-anchor="start"># Gera o arquivo de migration + atualiza entidade (ts-morph)</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a14" data-role="annotation">
+      <text x="82.25" y="179" class="m-label t-label annotation-text" text-anchor="start">runner/</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a15" data-role="annotation">
+      <text x="252.25" y="179" class="m-label t-label annotation-text" text-anchor="start"># Executa migrations pendentes e salva histórico numa tabela `_migrations`</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a16" data-role="annotation">
+      <text x="48.25" y="201" class="m-label t-label annotation-text" text-anchor="start">ui/</text>
+    </g>
+    <g class="m-node m-note" id="m8f0c20__note__a17" data-role="annotation">
+      <text x="252.25" y="201" class="m-label t-label annotation-text" text-anchor="start"># Build estático (Vite + React + React Flow)</text>
+    </g>
+  </g>
+</svg>

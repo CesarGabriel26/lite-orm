@@ -8,6 +8,7 @@ import {
 import {
     EntityConstructor,
     EntityResolver,
+    FieldStructure,
     FieldType,
     RelationStructure,
     RelationType,
@@ -34,14 +35,28 @@ import {
     field,
     table,
     getTableStructure,
+    getRegisteredTables,
+    getTableStructureByName,
+    clearRegisteredTables,
     many_to_one,
     manyToOne,
     one_to_many,
     oneToMany,
     one_to_one,
     oneToOne,
-    resolveEntityStructure
+    resolveEntityStructure,
+    resolveRelatedStructure
 } from './decorators';
+
+import {
+    runMigrations,
+    ensureMigrationsTable,
+    parseMigrationSql,
+    computeMigrationChecksum,
+    RunMigrationsOptions,
+    AppliedMigrationRecord,
+    ParsedMigrationSql
+} from './migrations';
 
 import {
     database,
@@ -96,7 +111,20 @@ export {
     one_to_one,
     oneToOne,
     getTableStructure,
+    getRegisteredTables,
+    getTableStructureByName,
+    clearRegisteredTables,
     resolveEntityStructure,
+    resolveRelatedStructure,
+
+    // Migrations
+    runMigrations,
+    ensureMigrationsTable,
+    parseMigrationSql,
+    computeMigrationChecksum,
+    RunMigrationsOptions,
+    AppliedMigrationRecord,
+    ParsedMigrationSql,
 
     // Query & Filter Types
     FindOptions,
@@ -113,6 +141,7 @@ export {
     // Metadados & Estruturas
     EntityConstructor,
     EntityResolver,
+    FieldStructure,
     FieldType,
     RelationStructure,
     RelationType,

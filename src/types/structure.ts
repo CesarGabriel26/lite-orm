@@ -37,6 +37,15 @@ export interface FieldStructure {
 
     type?: FieldType;
 
+    /**
+     * Tipo SQL explícito no PostgreSQL (ex: VARCHAR(120), UUID, NUMERIC(10,2)).
+     */
+    sqlType?: string;
+
+    nullable?: boolean;
+    unique?: boolean;
+    default?: string;
+
     primaryKey?: boolean;
     generated?: boolean;
 }

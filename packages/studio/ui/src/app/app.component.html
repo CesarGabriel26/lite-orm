@@ -1,0 +1,371 @@
+<div class="studio-shell">
+  <!-- Top Toolbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>lite-orm studio</span>
+      </div>
+
+      <span class="db-badge" [class.connected]="dbConnected()" [title]="dbError() || 'PostgreSQL'">
+        {{ dbConnected() ? 'PG Connected' : 'PG Offline' }}
+      </span>
+
+      <nav class="tabs">
+        <button [class.active]="activeTab() === 'canvas'" (click)="activeTab.set('canvas')">
+          ERD Canvas
+        </button>
+        <button [class.active]="activeTab() === 'migrations'" (click)="activeTab.set('migrations')">
+          Migrations ({{ migrations().length }})
+        </button>
+      </nav>
+    </div>
+
+    <div class="topbar-actions">
+      @if (activeTab() === 'canvas') {
+        <button class="btn" (click)="addNewTable()">+ New Table</button>
+        <button class="btn" (click)="autoLayout()">Auto Layout</button>
+        <button class="btn" (click)="reloadAll()">Reload</button>
+        <button class="btn btn-primary" (click)="openSaveModal()">
+          Save &amp; Migration
+        </button>
+      } @else {
+        <button class="btn" (click)="rollbackLast()" [disabled]="!dbConnected()">Rollback Last</button>
+        <button class="btn btn-primary" (click)="runPending()" [disabled]="!dbConnected()">
+          Run Pending
+        </button>
+      }
+    </div>
+  </header>
+
+  <!-- Toast -->
+  @if (toast(); as t) {
+    <div class="toast" [class.error]="t.type === 'error'">{{ t.text }}</div>
+  }
+
+  <!-- ERD Canvas View -->
+  @if (activeTab() === 'canvas') {
+    <div class="workspace">
+      <div
+        class="canvas-viewport"
+        (mousedown)="onCanvasMouseDown($event)"
+        (mousemove)="onCanvasMouseMove($event)"
+        (mouseup)="onCanvasMouseUp()"
+        (wheel)="onWheel($event)"
+      >
+        <div
+          class="canvas-stage"
+          [style.transform]="'translate(' + panX() + 'px, ' + panY() + 'px) scale(' + zoom() + ')'"
+        >
+          <!-- SVG Relation Edges -->
+          <svg class="edges-layer" width="5000" height="5000">
+            <defs>
+              <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#58a6ff" />
+              </marker>
+            </defs>
+
+            @for (edge of edges(); track edge.id) {
+              <path [attr.d]="edge.path" class="edge-path" marker-end="url(#arrow)" />
+              <g [attr.transform]="'translate(' + edge.labelX + ',' + edge.labelY + ')'">
+                <rect x="-14" y="-10" width="28" height="20" rx="4" class="edge-label-bg" />
+                <text text-anchor="middle" dominant-baseline="central" class="edge-label-text">
+                  {{ edge.label }}
+                </text>
+              </g>
+            }
+
+            @if (connectingFrom(); as conn) {
+              <line
+                [attr.x1]="conn.startX"
+                [attr.y1]="conn.startY"
+                [attr.x2]="conn.currX"
+                [attr.y2]="conn.currY"
+                class="edge-draft"
+              />
+            }
+          </svg>
+
+          <!-- Table Nodes -->
+          @for (table of schema().tables; track table.name) {
+            <div
+              class="table-node"
+              [class.selected]="selectedTableName() === table.name"
+              [style.left.px]="positions()[table.name]?.x ?? 40"
+              [style.top.px]="positions()[table.name]?.y ?? 40"
+              (mousedown)="onNodeMouseDown($event, table.name)"
+            >
+              <div class="node-header">
+                <span class="node-title">{{ table.name }}</span>
+                <span class="node-class">{{ table.className }}</span>
+              </div>
+
+              <div class="node-columns">
+                @for (col of table.columns; track col.name; let i = $index) {
+                  <div
+                    class="node-col"
+                    (mouseup)="completeConnect($event, table.name, col)"
+                  >
+                    <div class="col-left">
+                      @if (col.primaryKey) {
+                        <span class="badge pk">PK</span>
+                      }
+                      <span class="col-name">{{ col.name }}</span>
+                      @if (col.nullable) {
+                        <span class="nullable-mark">?</span>
+                      }
+                    </div>
+                    <div class="col-right">
+                      <span class="col-type">{{ col.sqlType }}</span>
+                      <span
+                        class="port-handle"
+                        title="Drag to another table column to create relation"
+                        (mousedown)="startConnect($event, table.name, col, i)"
+                      ></span>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="zoom-controls">
+          <button (click)="zoom.set(+(zoom() - 0.1).toFixed(2))">-</button>
+          <span>{{ (zoom() * 100).toFixed(0) }}%</span>
+          <button (click)="zoom.set(+(zoom() + 0.1).toFixed(2))">+</button>
+        </div>
+      </div>
+
+      <!-- Right Inspector Sidebar -->
+      @if (selectedTable(); as tbl) {
+        <aside class="inspector">
+          <div class="inspector-header">
+            <h3>Table Inspector</h3>
+            <button class="btn-danger-sm" (click)="deleteTable(tbl.name)">Delete</button>
+          </div>
+
+          <div class="field-group">
+            <label>Table Name (PostgreSQL)</label>
+            <input
+              [ngModel]="tbl.name"
+              (blur)="renameTable(tbl, $any($event.target).value)"
+            />
+          </div>
+
+          <div class="field-group">
+            <label>Entity Class Name</label>
+            <input [(ngModel)]="tbl.className" />
+          </div>
+
+          <div class="section-title">
+            <span>Columns ({{ tbl.columns.length }})</span>
+            <button class="btn-sm" (click)="addColumn(tbl)">+ Column</button>
+          </div>
+
+          <div class="columns-editor">
+            @for (col of tbl.columns; track col.property) {
+              <div class="col-card">
+                <div class="col-card-row">
+                  <input
+                    class="col-input"
+                    [ngModel]="col.name"
+                    (blur)="renameColumn(tbl, col, $any($event.target).value)"
+                    placeholder="column_name"
+                  />
+                  <select
+                    [ngModel]="col.sqlType"
+                    (ngModelChange)="updateColumnSqlType(col, $event)"
+                  >
+                    @for (t of sqlTypes; track t) {
+                      <option [value]="t">{{ t }}</option>
+                    }
+                  </select>
+                  <button class="btn-icon" (click)="removeColumn(tbl, col.name)" title="Remove">
+                    &times;
+                  </button>
+                </div>
+                <div class="col-flags">
+                  <label><input type="checkbox" [(ngModel)]="col.primaryKey" /> PK</label>
+                  <label><input type="checkbox" [(ngModel)]="col.nullable" /> Nullable</label>
+                  <label><input type="checkbox" [(ngModel)]="col.unique" /> Unique</label>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="section-title">
+            <span>Relations ({{ tbl.relations.length }})</span>
+          </div>
+          <div class="relations-editor">
+            @for (rel of tbl.relations; track rel.property) {
+              <div class="rel-card">
+                <div>
+                  <strong>{{ rel.property }}</strong>
+                  <span class="rel-badge">{{ rel.type }}</span>
+                  <div class="rel-sub">
+                    {{ tbl.name }}.{{ rel.localField }} &rarr; {{ rel.targetTable }}.{{ rel.foreignField }}
+                  </div>
+                </div>
+                <button class="btn-icon" (click)="removeRelation(tbl, rel.property)">&times;</button>
+              </div>
+            }
+            @if (tbl.relations.length === 0) {
+              <p class="hint">Drag a column's blue handle to another table to create a relation.</p>
+            }
+          </div>
+        </aside>
+      }
+    </div>
+  }
+
+  <!-- Migrations Manager View -->
+  @if (activeTab() === 'migrations') {
+    <div class="migrations-view">
+      <div class="migrations-list">
+        <h3>Migration Files</h3>
+        @for (m of migrations(); track m.name) {
+          <div
+            class="mig-item"
+            [class.active]="selectedMigrationName() === m.name"
+            (click)="selectMigration(m)"
+          >
+            <div class="mig-name">{{ m.name }}</div>
+            <div class="mig-meta">
+              <span class="status-pill" [class.applied]="m.status === 'applied'">
+                {{ m.status.toUpperCase() }}
+              </span>
+              @if (m.checksumChanged) {
+                <span class="status-pill warn">MODIFIED</span>
+              }
+            </div>
+          </div>
+        }
+        @if (migrations().length === 0) {
+          <p class="hint">No .sql migration files found yet.</p>
+        }
+      </div>
+
+      <div class="migration-editor">
+        @if (selectedMigrationName(); as mName) {
+          <div class="mig-editor-header">
+            <span>{{ mName }}</span>
+            <button class="btn btn-primary" (click)="saveMigrationRaw()">Save SQL</button>
+          </div>
+          <textarea
+            class="sql-textarea"
+            [(ngModel)]="selectedMigrationContent"
+            spellcheck="false"
+          ></textarea>
+        } @else {
+          <div class="empty-state">Select a migration file on the left to view or edit SQL.</div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Create Relation Modal -->
+  @if (pendingRelationModal(); as relReq) {
+    <div class="modal-backdrop">
+      <div class="modal">
+        <h3>Create Relation</h3>
+        <p class="modal-sub">
+          {{ relReq.sourceTable }}.{{ relReq.sourceCol.name }} &rarr;
+          {{ relReq.targetTable }}.{{ relReq.targetCol.name }}
+        </p>
+
+        <div class="field-group">
+          <label>Relation Type</label>
+          <select [(ngModel)]="relReq.type">
+            <option value="manyToOne">&#64;manyToOne (N:1)</option>
+            <option value="oneToOne">&#64;oneToOne (1:1)</option>
+            <option value="oneToMany">&#64;oneToMany (1:N)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>Property Name in {{ relReq.sourceTable }}</label>
+          <input [(ngModel)]="relReq.property" />
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn" (click)="pendingRelationModal.set(null)">Cancel</button>
+          <button class="btn btn-primary" (click)="confirmCreateRelation()">Add Relation</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Save & Migration Modal -->
+  @if (showSaveModal()) {
+    <div class="modal-backdrop">
+      <div class="modal modal-lg">
+        <h3>Save Entities &amp; Migration</h3>
+
+        <div class="save-options">
+          <label class="checkbox-row">
+            <input type="checkbox" [(ngModel)]="syncEntities" />
+            <span>Update <code>.entity.ts</code> files surgically via ts-morph</span>
+          </label>
+
+          <div class="radio-group">
+            <label>
+              <input type="radio" name="migMode" value="create" [(ngModel)]="migrationMode" />
+              Create new migration
+            </label>
+            <label>
+              <input type="radio" name="migMode" value="update" [(ngModel)]="migrationMode" />
+              Update existing migration
+            </label>
+            <label>
+              <input type="radio" name="migMode" value="none" [(ngModel)]="migrationMode" />
+              Entities only (no SQL file)
+            </label>
+          </div>
+
+          @if (migrationMode() === 'create') {
+            <div class="field-group">
+              <label>Migration Name</label>
+              <input [(ngModel)]="migrationName" placeholder="e.g. add_users_status" />
+            </div>
+          }
+
+          @if (migrationMode() === 'update') {
+            <div class="field-group">
+              <label>Existing Migration File</label>
+              <select [(ngModel)]="existingFileName">
+                @for (m of migrations(); track m.name) {
+                  <option [value]="m.name">{{ m.name }}</option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+
+        @if (migrationMode() !== 'none') {
+          <div class="sql-preview-tabs">
+            <button [class.active]="sqlPreviewTab() === 'up'" (click)="sqlPreviewTab.set('up')">
+              -- &#64;up
+            </button>
+            <button [class.active]="sqlPreviewTab() === 'down'" (click)="sqlPreviewTab.set('down')">
+              -- &#64;down
+            </button>
+          </div>
+
+          @if (sqlPreviewTab() === 'up') {
+            <textarea class="sql-textarea sm" [(ngModel)]="editableUpSql" spellcheck="false"></textarea>
+          } @else {
+            <textarea class="sql-textarea sm" [(ngModel)]="editableDownSql" spellcheck="false"></textarea>
+          }
+        }
+
+        <div class="modal-actions">
+          <button class="btn" (click)="showSaveModal.set(false)">Cancel</button>
+          <button class="btn btn-primary" [disabled]="saving()" (click)="confirmSave()">
+            {{ saving() ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

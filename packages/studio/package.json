@@ -1,0 +1,40 @@
+{
+  "name": "@raymondfox/lite-orm-studio",
+  "version": "1.0.0",
+  "description": "Visual node-based schema editor and SQL migration studio for @raymondfox/lite-orm",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "lite-orm-studio": "./dist/bin/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build:backend": "tsup",
+    "build:ui": "npm --prefix ui run build",
+    "build": "npm run build:backend && npm run build:ui",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types tests/**/*.test.ts"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@raymondfox/lite-orm": "^1.0.0",
+    "pg": "^8.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "glob": "^11.0.0",
+    "jiti": "^2.4.0",
+    "ts-morph": "^24.0.0"
+  },
+  "devDependencies": {
+    "@raymondfox/lite-orm": "file:../..",
+    "@types/node": "^20.11.0",
+    "@types/pg": "^8.11.0",
+    "pg": "^8.11.3",
+    "tsup": "^8.0.2",
+    "typescript": "^5.3.3"
+  }
+}
