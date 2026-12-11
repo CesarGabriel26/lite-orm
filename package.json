@@ -1,6 +1,6 @@
 {
   "name": "@raymondfox/lite-orm",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Mini ORM moderna, tipada e de alta performance focada em PostgreSQL com JSONB relations e Query Builders nativos.",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -21,8 +21,16 @@
   ],
   "scripts": {
     "build": "tsup",
+    "build:studio": "npm --workspace=@raymondfox/lite-orm-studio run build",
+    "build:all": "npm run typecheck && npm run build && npm --workspace=@raymondfox/lite-orm-studio run typecheck && npm run build:studio",
     "typecheck": "tsc --noEmit",
-    "publish:lib": "npm run typecheck && npm run build && npm publish --access public"
+    "test:studio": "npm --workspace=@raymondfox/lite-orm-studio test",
+    "pack:lib": "npm run typecheck && npm run build && npm pack",
+    "pack:studio": "npm --workspace=@raymondfox/lite-orm-studio run pack:studio",
+    "pack:all": "npm run pack:lib && npm run pack:studio",
+    "publish:lib": "npm run typecheck && npm run build && npm publish --access public",
+    "publish:studio": "npm --workspace=@raymondfox/lite-orm-studio run publish:studio",
+    "publish:all": "npm run publish:lib && npm run publish:studio"
   },
   "keywords": [
     "postgres",
