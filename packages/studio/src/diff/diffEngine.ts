@@ -83,7 +83,10 @@ export function computeSchemaDiff(
         }
     }
 
-    // 3. Dropped tables
+    // 3. Many-to-many junction tables
+    diffManyToManyTables(prevByName, nextByName, statementsUp, statementsDown);
+
+    // 4. Dropped tables
     for (const prevTable of prev.tables) {
         if (!consumedPrevTables.has(prevTable.name) && !nextByName.has(prevTable.name)) {
             statementsUp.push(`DROP TABLE IF EXISTS "${prevTable.name}" CASCADE;`);
@@ -308,9 +311,54 @@ function areSqlTypesEquivalent(a: string, b: string): boolean {
 function normalizeSqlType(value: string): string {
     const upper = value.trim().toUpperCase();
     if (upper === 'INT4' || upper === 'INT') return 'INTEGER';
-    if (upper === 'INT8') return 'BIGINT';
-    if (upper === 'INT2') return 'SMALLINT';
-    if (upper === 'BOOL') return 'BOOLEAN';
-    if (upper === 'CHARACTER VARYING') return 'VARCHAR';
+    if (upper === 'INT8' ) return 'BIGINT';
+    if (upper === 'INT2' ) return 'SMALLINT';
+    if (upper === 'BOOL' ) return 'BOOLEAN';
+    if (upper === 'CHARACTER VARYING' ) return 'VARCHAR';
     return upper;
+}
+
+function diffManyToManyTables(
+    prevByName: Map<string, TableSchema>,
+    nextByName: Map<string, TableSchema>,
+    statementsUp: string[],
+    statementsDown: string[]
+): void {
+    const junctionKeys = new Set<string>();
+
+    for (const nextTable of nextByName.values()) {
+        for (const rel of nextTable.relations) {
+            if (rel.type !== 'manyToMany' || !rel.through) continue;
+
+            const key = `${rel.through}:${nextTable.name}:${rel.targetTable}`;
+            if (junctionKeys.has(key)) continue;
+            junctionKeys.add(key);
+
+            const targetTable = nextByName.get(rel.targetTable);
+            if (!targetTable) continue;
+
+            const sourceColumn = nextTable.columns.find(c =>
+                c.property === rel.throughLocalField || c.name === rel.throughLocalField
+            );
+            const targetColumn = targetTable.columns.find(c =>
+                c.property === rel.throughForeignField || c.name === rel.throughForeignField
+            );
+
+            if (!sourceColumn || !targetColumn) continue;
+
+            const alreadyExists = Array.from(prevByName.values()).some(table => table.name === rel.through);
+            if (alreadyExists) continue;
+
+            statementsUp.push(
+                `CREATE TABLE IF NOT EXISTS "${rel.through}" (\n` +
+                `    "${rel.throughLocalField}" ${sourceColumn.sqlType} NOT NULL,\n` +
+                `    "${rel.throughForeignField}" ${targetColumn.sqlType} NOT NULL,\n` +
+                `    PRIMARY KEY ("${rel.throughLocalField}", "${rel.throughForeignField}"),\n` +
+                `    CONSTRAINT "fk_${rel.through}_${nextTable.name}" FOREIGN KEY ("${rel.throughLocalField}") REFERENCES "${nextTable.name}" ("${sourceColumn.name}"),\n` +
+                `    CONSTRAINT "fk_${rel.through}_${targetTable.name}" FOREIGN KEY ("${rel.throughForeignField}") REFERENCES "${targetTable.name}" ("${targetColumn.name}")\n` +
+                `);`
+            );
+            statementsDown.push(`DROP TABLE IF EXISTS "${rel.through}" CASCADE;`);
+        }
+    }
 }

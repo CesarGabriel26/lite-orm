@@ -42,7 +42,7 @@ export async function getMigrationsStatus(
             status: applied ? 'applied' : 'pending',
             checksum,
             executedAt: applied ? new Date(applied.executed_at).toISOString() : undefined,
-            checksumChanged: applied ? applied.checksum !== checksum : false
+            checksumChanged: Boolean(applied?.checksum && applied.checksum !== checksum)
         });
     }
 

@@ -5,10 +5,10 @@ export default defineConfig({
     'index': 'src/index.ts',
     'bin/cli': 'bin/cli.ts',
   },
-  format: ['cjs'],
+  format: ['cjs', 'esm'],
   dts: true,
-  clean: false,
+  clean: true,
   sourcemap: true,
   shims: true,
-  external: ['pg'],
+  external: ['pg', '@raymondfox/lite-orm'],
 });

@@ -38,6 +38,9 @@ type RelationOptions<
     alias?: string;
     fields?: Fields<R>;
     sort?: Sort<R>;
+    through?: string;
+    throughLocalField?: string;
+    throughForeignField?: string;
 };
 
 interface TableDraft<T extends Record<string, any> = Record<string, any>> {
@@ -121,6 +124,16 @@ export function one_to_one<
     );
 }
 
+export function many_to_many<
+    T extends Record<string, any>,
+    R extends Record<string, any>
+>(options: RelationOptions<T, R>): PropertyDecorator {
+    return relationDecorator(
+        'manyToMany',
+        options
+    );
+}
+
 export const manyToOne =
     many_to_one;
 
@@ -129,6 +142,9 @@ export const oneToMany =
 
 export const oneToOne =
     one_to_one;
+
+export const manyToMany =
+    many_to_many;
 
 export function getRegisteredTables(): TableStructure<any>[] {
     return Array.from(tablesByName.values());

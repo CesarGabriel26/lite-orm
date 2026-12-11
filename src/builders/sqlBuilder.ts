@@ -789,7 +789,8 @@ export class SqlBuilder<
 
                     if (
                         !target.relation ||
-                        target.relation.relation.type !== 'oneToMany'
+                        (target.relation.relation.type !== 'oneToMany' &&
+                         target.relation.relation.type !== 'manyToMany')
                     ) {
                         this.groupByFields.add(
                             target.column
@@ -823,6 +824,34 @@ export class SqlBuilder<
 
                 const alias =
                     this.quoteIdentifier(relation.alias);
+
+                if (relation.relation.type === 'manyToMany') {
+                    if (!relation.relation.through ||
+                        !relation.relation.throughLocalField ||
+                        !relation.relation.throughForeignField) {
+                        throw new Error(
+                            `Many-to-many relation "${relation.alias}" requires through, throughLocalField, and throughForeignField.`
+                        );
+                    }
+
+                    const throughAlias =
+                        this.quoteIdentifier(`${relation.alias}_through`);
+
+                    return [
+                        'LEFT JOIN',
+                        `${this.quoteIdentifier(relation.relation.through)} AS ${throughAlias}`,
+                        'ON',
+                        `${throughAlias}.${this.quoteIdentifier(relation.relation.throughLocalField)}`,
+                        '=',
+                        `${this.quoteIdentifier(this.rootAlias)}.${this.quoteIdentifier(localField.name)}`,
+                        'LEFT JOIN',
+                        `${this.tableName(relation.table)} AS ${alias}`,
+                        'ON',
+                        `${alias}.${this.quoteIdentifier(foreignField.name)}`,
+                        '=',
+                        `${throughAlias}.${this.quoteIdentifier(relation.relation.throughForeignField)}`
+                    ].join(' ');
+                }
 
                 return [
                     'LEFT JOIN',

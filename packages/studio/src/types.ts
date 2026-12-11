@@ -25,7 +25,7 @@ export interface ColumnSchema {
     default?: string;
 }
 
-export type RelationKind = 'oneToMany' | 'manyToOne' | 'oneToOne';
+export type RelationKind = 'oneToMany' | 'manyToOne' | 'oneToOne' | 'manyToMany';
 
 export interface RelationSchema {
     property: string;
@@ -35,6 +35,9 @@ export interface RelationSchema {
     localField: string;
     foreignField: string;
     alias?: string;
+    through?: string;
+    throughLocalField?: string;
+    throughForeignField?: string;
 }
 
 export interface TableSchema {

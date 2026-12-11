@@ -280,6 +280,7 @@
             <option value="manyToOne">&#64;manyToOne (N:1)</option>
             <option value="oneToOne">&#64;oneToOne (1:1)</option>
             <option value="oneToMany">&#64;oneToMany (1:N)</option>
+            <option value="manyToMany">&#64;manyToMany (N:N)</option>
           </select>
         </div>
 
@@ -287,6 +288,23 @@
           <label>Property Name in {{ relReq.sourceTable }}</label>
           <input [(ngModel)]="relReq.property" />
         </div>
+
+        @if (relReq.type === 'manyToMany') {
+          <div class="field-group">
+            <label>Junction Table</label>
+            <input [(ngModel)]="relReq.through" />
+          </div>
+          <div class="field-grid">
+            <div class="field-group">
+              <label>Source Junction Column</label>
+              <input [(ngModel)]="relReq.throughLocalField" />
+            </div>
+            <div class="field-group">
+              <label>Target Junction Column</label>
+              <input [(ngModel)]="relReq.throughForeignField" />
+            </div>
+          </div>
+        }
 
         <div class="modal-actions">
           <button class="btn" (click)="pendingRelationModal.set(null)">Cancel</button>

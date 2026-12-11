@@ -53,7 +53,14 @@ export interface FieldStructure {
 export type RelationType =
     | 'oneToMany'
     | 'manyToOne'
-    | 'oneToOne';
+    | 'oneToOne'
+    | 'manyToMany';
+
+export interface ManyToManyRelationOptions {
+    through: string;
+    throughLocalField: string;
+    throughForeignField: string;
+}
 
 export interface RelationStructure<
     T extends Record<string, any> = Record<string, any>,
@@ -70,6 +77,9 @@ export interface RelationStructure<
     alias?: string;
     fields?: Fields<R>;
     sort?: Sort<R>;
+    through?: string;
+    throughLocalField?: string;
+    throughForeignField?: string;
 }
 
 export interface TableStructure<T extends Record<string, any>> {

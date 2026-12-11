@@ -26,6 +26,27 @@ npm install @raymondfox/lite-orm pg
 npm install -D @types/pg
 ```
 
+## lite-orm Studio
+
+Instale o editor visual separadamente:
+
+```bash
+npm install @raymondfox/lite-orm-studio
+npx lite-orm-studio
+```
+
+Na raiz deste repositório:
+
+```bash
+npm run test:editor
+npm run build:editor
+npm run studio:local
+npm run pack:editor
+npm run publish:editor
+```
+
+O `studio:local` compila backend e UI antes de iniciar o editor. Consulte `packages/studio/README.md` para o arquivo `lite-orm.config.ts`.
+
 ---
 
 ## ⚙️ Configuração da Conexão
@@ -324,6 +345,29 @@ await database.transaction(async (client, tx) => {
 | `$any` | Contenção de arrays/jsonb (`@>`) | `col @> $1` |
 | `$tsquery` | Full Text Search com `plainto_tsquery` | `col @@ plainto_tsquery('portuguese', $1)` |
 | `$or` / `$and` | Agrupamento lógico | `(cond1 OR cond2)` |
+
+---
+
+## ## lite-orm Studio
+
+Instale o editor visual separadamente:
+
+```bash
+npm install @raymondfox/lite-orm-studio
+npx lite-orm-studio
+```
+
+Na raiz deste repositório, os fluxos de manutenção estão disponíveis em:
+
+```bash
+npm run test:editor   # testes do editor
+npm run build:editor  # backend + UI Angular
+npm run studio:local  # build e execução local
+npm run pack:editor   # valida os arquivos que seriam publicados
+npm run publish:editor
+```
+
+Consulte `packages/studio/README.md` para a configuração de `lite-orm.config.ts` e os comandos de migration.
 
 ---
 

@@ -198,6 +198,8 @@ function syncClassRelations(
     const relationDecorators = new Set([
         'manyToOne',
         'many_to_one',
+        'manyToMany',
+        'many_to_many',
         'oneToMany',
         'one_to_many',
         'oneToOne',
@@ -296,7 +298,7 @@ function buildFieldDecoratorArgs(col: ColumnSchema): string {
 
 function addRelationProperty(cls: ClassDeclaration, rel: RelationSchema): void {
     const tsType =
-        rel.type === 'oneToMany'
+        rel.type === 'oneToMany' || rel.type === 'manyToMany'
             ? `${rel.targetClassName}[]`
             : rel.targetClassName;
 
@@ -307,10 +309,14 @@ function addRelationProperty(cls: ClassDeclaration, rel: RelationSchema): void {
     });
 
     const aliasPart = rel.alias ? `, alias: '${rel.alias}'` : '';
+    const throughName = rel.through ?? `${cls.getName() ?? 'source'}_${rel.targetTable}`;
+    const throughPart = rel.type === 'manyToMany'
+        ? `, through: '${throughName}', throughLocalField: '${rel.throughLocalField ?? rel.localField}', throughForeignField: '${rel.throughForeignField ?? rel.foreignField}'`
+        : '';
     prop.addDecorator({
         name: rel.type,
         arguments: [
-            `{ entity: () => ${rel.targetClassName}, localField: '${rel.localField}', foreignField: '${rel.foreignField}'${aliasPart} }`
+            `{ entity: () => ${rel.targetClassName}, localField: '${rel.localField}', foreignField: '${rel.foreignField}'${aliasPart}${throughPart} }`
         ]
     });
 }

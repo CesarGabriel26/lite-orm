@@ -84,6 +84,9 @@ export class AppComponent implements OnInit {
     targetCol: ColumnSchema;
     type: RelationKind;
     property: string;
+    through: string;
+    throughLocalField: string;
+    throughForeignField: string;
   } | null>(null);
 
   // Save & Migration Modal
@@ -175,7 +178,10 @@ export class AppComponent implements OnInit {
 
         const path = `M ${x1} ${y1} C ${c1x} ${y1}, ${c2x} ${y2}, ${x2} ${y2}`;
         const label =
-          rel.type === 'manyToOne' ? 'N:1' : rel.type === 'oneToMany' ? '1:N' : '1:1';
+          rel.type === 'manyToOne' ? 'N:1'
+            : rel.type === 'oneToMany' ? '1:N'
+            : rel.type === 'manyToMany' ? 'N:N'
+            : '1:1';
 
         result.push({
           id: `${table.name}.${rel.property}->${target.name}`,
@@ -358,7 +364,10 @@ export class AppComponent implements OnInit {
       targetTable,
       targetCol,
       type: 'manyToOne',
-      property: this.toCamelCase(targetTable)
+      property: this.toCamelCase(targetTable),
+      through: `${conn.table}_${targetTable}`,
+      throughLocalField: `${conn.table}_${conn.column.name}`,
+      throughForeignField: `${targetTable}_${targetCol.name}`
     });
   }
 
@@ -378,7 +387,10 @@ export class AppComponent implements OnInit {
       targetClassName: tgtTable.className,
       localField: req.sourceCol.property,
       foreignField: req.targetCol.property,
-      alias: req.property || this.toCamelCase(tgtTable.name)
+      alias: req.property || this.toCamelCase(tgtTable.name),
+      through: req.type === 'manyToMany' ? req.through : undefined,
+      throughLocalField: req.type === 'manyToMany' ? req.throughLocalField : undefined,
+      throughForeignField: req.type === 'manyToMany' ? req.throughForeignField : undefined
     };
 
     srcTable.relations.push(rel);
