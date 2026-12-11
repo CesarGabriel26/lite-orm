@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { glob } from 'glob';
 import { createJiti } from 'jiti';
-import { Project, ClassDeclaration, PropertyDeclaration } from 'ts-morph';
+import { Project, ClassDeclaration, PropertyDeclaration, ObjectLiteralExpression, Node } from 'ts-morph';
 import {
     clearRegisteredTables,
     getRegisteredTables,
@@ -31,6 +31,7 @@ interface AstClassMeta {
     filePath: string;
     className: string;
     properties: Map<string, AstPropertyInfo>;
+    fallbackTable?: TableSchema;
 }
 
 export async function scanEntities(
@@ -45,15 +46,23 @@ export async function scanEntities(
 
     const sortedFiles = Array.from(new Set(files)).sort();
 
-    clearRegisteredTables();
+    if (typeof clearRegisteredTables === 'function') {
+        clearRegisteredTables();
+    }
 
-    const jiti = createJiti(cwd, { moduleCache: false });
+    const jiti = createJiti(path.join(cwd, 'package.json'), { moduleCache: false });
     for (const file of sortedFiles) {
-        await jiti.import(file);
+        try {
+            await jiti.import(file);
+        } catch (err: any) {
+            console.warn(
+                `[lite-orm-studio] Warning: failed to runtime-import "${file}" (${err?.message ?? err}). Falling back to AST inspection.`
+            );
+        }
     }
 
     const astByClassName = inspectEntityFilesWithTsMorph(sortedFiles);
-    const registered = getRegisteredTables();
+    const registered = typeof getRegisteredTables === 'function' ? getRegisteredTables() : [];
 
     const tables: TableSchema[] = registered.map(tableStruct => {
         const className = tableStruct.entity?.name || tableStruct.name;
@@ -61,6 +70,13 @@ export async function scanEntities(
 
         return mapTableStructure(tableStruct, astMeta);
     });
+
+    const registeredClassNames = new Set(tables.map(t => t.className));
+    for (const [className, astMeta] of astByClassName.entries()) {
+        if (!registeredClassNames.has(className) && astMeta.fallbackTable) {
+            tables.push(astMeta.fallbackTable);
+        }
+    }
 
     return { tables };
 }
@@ -94,7 +110,8 @@ function inspectEntityFilesWithTsMorph(
             result.set(name, {
                 filePath: path.resolve(filePath),
                 className: name,
-                properties
+                properties,
+                fallbackTable: buildFallbackTableFromAst(cls, path.resolve(filePath), properties)
             });
         }
     }
@@ -257,4 +274,159 @@ export function resolveSqlType(
     }
 
     return 'VARCHAR(255)';
+}
+
+function buildFallbackTableFromAst(
+    cls: ClassDeclaration,
+    filePath: string,
+    properties: Map<string, AstPropertyInfo>
+): TableSchema {
+    const className = cls.getName() ?? 'Entity';
+    const tableDec = cls.getDecorator('table');
+    const firstArg = tableDec?.getArguments()[0];
+    let tableName = toSnakeCase(className);
+
+    if (firstArg) {
+        if (Node.isStringLiteral(firstArg)) {
+            tableName = firstArg.getLiteralValue();
+        } else if (Node.isObjectLiteralExpression(firstArg)) {
+            const nameVal = getStringProp(firstArg, 'name');
+            if (nameVal) tableName = nameVal;
+        }
+    }
+
+    const columns: ColumnSchema[] = [];
+    const relations: RelationSchema[] = [];
+    const primaryKeys: string[] = [];
+
+    for (const prop of cls.getProperties()) {
+        const propName = prop.getName();
+        const astProp = properties.get(propName) ?? { tsType: 'string', nullable: false };
+
+        const fieldDec = prop.getDecorator('field');
+        if (fieldDec) {
+            const arg = fieldDec.getArguments()[0];
+            let colName = toSnakeCase(propName);
+            let primaryKey = false;
+            let generated = false;
+            let sqlTypeOverride: string | undefined;
+            let nullable = astProp.nullable;
+            let unique = false;
+            let defaultVal: string | undefined;
+
+            if (arg && Node.isStringLiteral(arg)) {
+                colName = arg.getLiteralValue();
+            } else if (arg && Node.isObjectLiteralExpression(arg)) {
+                colName = getStringProp(arg, 'name') ?? colName;
+                primaryKey = getBoolProp(arg, 'primaryKey') ?? false;
+                generated = getBoolProp(arg, 'generated') ?? false;
+                sqlTypeOverride = getStringProp(arg, 'sqlType');
+                nullable = getBoolProp(arg, 'nullable') ?? nullable;
+                unique = getBoolProp(arg, 'unique') ?? false;
+                defaultVal = getStringProp(arg, 'default');
+            }
+
+            if (primaryKey) {
+                primaryKeys.push(propName);
+                nullable = false;
+            }
+
+            const sqlType = resolveSqlType(
+                { name: colName, sqlType: sqlTypeOverride, primaryKey, generated },
+                astProp.tsType,
+                primaryKey
+            );
+
+            columns.push({
+                property: propName,
+                name: colName,
+                sqlType,
+                tsType: astProp.tsType,
+                nullable,
+                primaryKey,
+                generated: generated || (primaryKey && sqlType === 'SERIAL'),
+                unique,
+                default: defaultVal
+            });
+            continue;
+        }
+
+        const relMap: Record<string, 'manyToOne' | 'oneToMany' | 'oneToOne'> = {
+            manyToOne: 'manyToOne',
+            many_to_one: 'manyToOne',
+            oneToMany: 'oneToMany',
+            one_to_many: 'oneToMany',
+            oneToOne: 'oneToOne',
+            one_to_one: 'oneToOne'
+        };
+
+        for (const dec of prop.getDecorators()) {
+            const kind = relMap[dec.getName()];
+            if (!kind) continue;
+
+            const arg = dec.getArguments()[0];
+            if (!arg || !Node.isObjectLiteralExpression(arg)) continue;
+
+            const targetClassName = extractTargetEntityName(arg) ?? propName;
+            const localField = getStringProp(arg, 'localField') ?? 'id';
+            const foreignField = getStringProp(arg, 'foreignField') ?? 'id';
+            const alias = getStringProp(arg, 'alias') ?? propName;
+
+            relations.push({
+                property: propName,
+                type: kind,
+                targetTable: toSnakeCase(targetClassName),
+                targetClassName,
+                localField,
+                foreignField,
+                alias
+            });
+        }
+    }
+
+    return {
+        name: tableName,
+        className,
+        filePath,
+        primaryKeys,
+        columns,
+        relations
+    };
+}
+
+function getStringProp(obj: ObjectLiteralExpression, key: string): string | undefined {
+    const p = obj.getProperty(key);
+    if (!p || !Node.isPropertyAssignment(p)) return undefined;
+    const init = p.getInitializer();
+    if (init && Node.isStringLiteral(init)) {
+        return init.getLiteralValue();
+    }
+    return undefined;
+}
+
+function getBoolProp(obj: ObjectLiteralExpression, key: string): boolean | undefined {
+    const p = obj.getProperty(key);
+    if (!p || !Node.isPropertyAssignment(p)) return undefined;
+    const text = p.getInitializer()?.getText();
+    if (text === 'true') return true;
+    if (text === 'false') return false;
+    return undefined;
+}
+
+function extractTargetEntityName(obj: ObjectLiteralExpression): string | undefined {
+    const p = obj.getProperty('entity');
+    if (!p || !Node.isPropertyAssignment(p)) return undefined;
+    const init = p.getInitializer();
+    if (!init) return undefined;
+    const text = init.getText();
+    const arrowMatch = /=>\s*([A-Za-z0-9_]+)/.exec(text);
+    if (arrowMatch) return arrowMatch[1];
+    return /^[A-Za-z0-9_]+$/.test(text) ? text : undefined;
+}
+
+function toSnakeCase(value: string): string {
+    return value
+        .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+        .replace(/[-\s]+/g, '_')
+        .toLowerCase();
 }

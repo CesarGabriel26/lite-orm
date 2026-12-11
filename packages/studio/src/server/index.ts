@@ -81,6 +81,7 @@ export async function startStudioServer(
 
             await serveStaticUi(res, uiDir, pathname);
         } catch (err: any) {
+            console.error('[lite-orm-studio] API error:', err);
             sendJson(res, 500, {
                 error: err?.message ?? 'Internal server error'
             });

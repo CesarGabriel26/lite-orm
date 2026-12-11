@@ -13,7 +13,7 @@ export interface RunMigrationsOptions {
 export interface AppliedMigrationRecord {
     id: number;
     name: string;
-    checksum: string;
+    checksum?: string | null;
     executed_at: Date;
 }
 
@@ -88,9 +88,14 @@ export async function ensureMigrationsTable(
         CREATE TABLE IF NOT EXISTS "${safeTable}" (
             id SERIAL PRIMARY KEY,
             name VARCHAR(255) NOT NULL UNIQUE,
-            checksum VARCHAR(64) NOT NULL,
+            checksum VARCHAR(64),
             executed_at TIMESTAMP DEFAULT NOW()
         );
+    `);
+
+    await pool.query(`
+        ALTER TABLE "${safeTable}"
+        ADD COLUMN IF NOT EXISTS checksum VARCHAR(64);
     `);
 }
 
