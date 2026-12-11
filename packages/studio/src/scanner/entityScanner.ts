@@ -172,7 +172,10 @@ function mapTableStructure(
             targetClassName,
             localField: rel.localField,
             foreignField: rel.foreignField,
-            alias: rel.alias
+            alias: rel.alias,
+            through: rel.through,
+            throughLocalField: rel.throughLocalField,
+            throughForeignField: rel.throughForeignField
         };
     });
 
